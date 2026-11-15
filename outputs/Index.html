@@ -28,7 +28,7 @@
       font: 1rem/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
-    input, textarea, button { font: inherit; color: inherit; }
+    input, textarea, select, button { font: inherit; color: inherit; }
     button { cursor: pointer; }
     h1, h2, p { margin: 0; }
     h1 { letter-spacing: -.045em; text-wrap: balance; }
@@ -60,7 +60,8 @@
       color: var(--blue);
       font-size: .875rem;
     }
-    .nav-link::before {
+    .back-link { margin-bottom: .35rem; }
+    .back-link::before {
       content: '';
       width: .42rem;
       height: .42rem;
@@ -68,8 +69,7 @@
       border-left: 1.5px solid;
       transform: rotate(45deg);
     }
-    .nav-link[aria-current] { color: var(--secondary); cursor: default; }
-    .nav-link[aria-current]::before { content: none; }
+    .nav-link[aria-current] { color: var(--ink); font-weight: 600; }
     .nav-link:disabled { opacity: .55; cursor: default; }
 
     .selector {
@@ -160,8 +160,8 @@
 
     .entry { width: min(100%, 40rem); margin-inline: auto; padding-block: clamp(1.75rem, 5vw, 3.5rem) 2.5rem; }
     .entry h1 { font-size: clamp(1.85rem, 5.5vw, 3rem); font-weight: 680; line-height: 1.08; }
-    #vehicle-title { scroll-margin-top: 4.5rem; }
-    #vehicle-title:focus { outline: none; }
+    #vehicle-title, #log-title { scroll-margin-top: 4.5rem; }
+    #vehicle-title:focus, #log-title:focus { outline: none; }
     .vehicle-trim { font-size: 1rem; margin-top: .4rem; color: var(--secondary); }
     .metrics {
       display: grid;
@@ -177,9 +177,8 @@
       background: var(--surface);
       border: 1px solid #e3e3e8;
     }
-    .metric:first-child { background: var(--soft-blue); border-color: #dbe9fa; }
-    .metric:last-child { grid-column: 1 / -1; }
-    .metrics:has(.metric:first-child:not([hidden])) .metric:last-child { grid-column: auto; }
+    #latest-metric { background: var(--soft-blue); border-color: #dbe9fa; }
+    .metrics:has(#latest-metric[hidden]) #average-metric { grid-column: 1 / -1; }
     .metric h2 { font-weight: 650; font-size: .9rem; line-height: 1.3; }
     .reading {
       display: flex;
@@ -251,6 +250,44 @@
     .saved p:focus { outline: none; }
     .preview { margin-top: 1rem; }
 
+    .log-filter {
+      display: flex;
+      align-items: center;
+      gap: .65rem;
+      margin-top: 1rem;
+    }
+    .log-filter label { flex: none; font-size: .86rem; font-weight: 600; }
+    .log-filter select {
+      width: min(100%, 16rem);
+      min-width: 0;
+      min-height: 44px;
+      padding: .55rem .6rem;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      font-size: .9rem;
+    }
+    .log-message { margin-top: 1.25rem; font-size: .95rem; }
+    .log-message:empty { margin: 0; }
+    .log-list { display: grid; gap: .75rem; list-style: none; margin: 1.25rem 0 0; padding: 0; }
+    .log-item {
+      border: 1px solid #e3e3e8;
+      border-radius: 16px;
+      background: var(--surface);
+      padding: clamp(.9rem, 3vw, 1.25rem);
+    }
+    .log-vehicle { font-size: .96rem; font-weight: 650; margin-top: .2rem; }
+    .log-values {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .5rem;
+      margin: .85rem 0 0;
+      padding-top: .75rem;
+      border-top: 1px solid #e4e4e8;
+    }
+    .log-values dd { margin: .15rem 0 0; font-size: .9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .log-comments { margin-top: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
     @media (max-width: 430px) {
       .shell { width: calc(100% - 2rem); }
       .vehicle { gap: .7rem; padding: .45rem .45rem .85rem; }
@@ -268,7 +305,7 @@
   <header class="topbar">
     <nav class="nav shell" aria-label="Main navigation">
       <span class="brand">Mileage Calculator</span>
-      <button class="nav-link" id="back" type="button" aria-current="page">Vehicles</button>
+      <button class="nav-link" id="open-log" type="button">Fuel log</button>
     </nav>
   </header>
 
@@ -299,18 +336,19 @@
     </section>
 
     <section class="entry" id="entry" aria-labelledby="vehicle-title" hidden>
+      <button class="nav-link back-link" id="back" type="button">Vehicles</button>
       <h1 id="vehicle-title" tabindex="-1"></h1>
       <p class="vehicle-trim" id="vehicle-trim"></p>
       <div class="metrics" aria-live="polite">
-        <section class="metric" id="latest-metric" aria-labelledby="latest-title" hidden>
-          <h2 id="latest-title">Latest mileage</h2>
-          <p class="reading"><span class="value" id="latest-value">—</span><span class="unit">km/L</span></p>
-          <p class="hint" id="latest-note"></p>
-        </section>
-        <section class="metric" aria-labelledby="average-title">
+        <section class="metric" id="average-metric" aria-labelledby="average-title">
           <h2 id="average-title">Average mileage</h2>
           <p class="reading"><span class="value" id="average-value">—</span><span class="unit">km/L</span></p>
           <p class="hint" id="average-note"></p>
+        </section>
+        <section class="metric" id="latest-metric" aria-labelledby="latest-title">
+          <h2 id="latest-title">Last fill-up mileage</h2>
+          <p class="reading"><span class="value" id="latest-value">—</span><span class="unit">km/L</span></p>
+          <p class="hint" id="latest-note"></p>
         </section>
       </div>
       <form class="fill-form" id="fill-form" aria-labelledby="form-title">
@@ -351,6 +389,20 @@
       </div>
       <p class="hint preview" id="preview" hidden>Local preview · Entries are cleared on reload.</p>
     </section>
+
+    <section class="entry" id="fuel-log" aria-labelledby="log-title" hidden>
+      <button class="nav-link back-link" id="close-log" type="button">Back</button>
+      <h1 id="log-title" tabindex="-1">Fuel log</h1>
+      <div class="log-filter">
+        <label for="log-vehicle-filter">Vehicle</label>
+        <select id="log-vehicle-filter" disabled>
+          <option value="">All</option>
+        </select>
+      </div>
+      <p class="log-message hint" id="log-message" role="status"></p>
+      <button class="text-button" id="retry-log" type="button" hidden>Try again</button>
+      <ul class="log-list" id="log-list" hidden></ul>
+    </section>
   </main>
 
   <script>
@@ -359,6 +411,13 @@
     const entry = byId('entry');
     const form = byId('fill-form');
     const back = byId('back');
+    const fuelLog = byId('fuel-log');
+    const openLog = byId('open-log');
+    const closeLog = byId('close-log');
+    const retryLog = byId('retry-log');
+    const logList = byId('log-list');
+    const logFilter = byId('log-vehicle-filter');
+    const logMessage = byId('log-message');
     const submit = byId('submit');
     const confirmed = byId('confirmed');
     const retry = byId('retry');
@@ -367,7 +426,7 @@
     const chooseForm = byId('choose-form');
     const continueButton = byId('continue');
     const server = window.google?.script?.run;
-    const previewFills = {};
+    const previewFills = [];
     const formatNumber = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 3 });
     const formatMileage = new Intl.NumberFormat('en-IN', {
       minimumFractionDigits: 1,
@@ -380,8 +439,15 @@
     let loadedSummary = null;
     let visit = 0;
     let pendingId = null;
+    let logVisit = 0;
+    let logFills = [];
+    let logReturn;
 
     byId('preview').hidden = Boolean(server);
+    for (const choice of chooseForm.elements.vehicle) {
+      const model = choice.labels[0].querySelector('.model').textContent;
+      logFilter.add(new Option(model, vehicleName(choice)));
+    }
 
     function localDate() {
       const now = new Date();
@@ -393,22 +459,28 @@
       const last = rows.at(-1);
       const readings = rows.filter(row => row.mileage !== null);
       return {
-        previous: last ? { date: last.date, odo: last.odo, litres: last.litres } : null,
+        previous: last ? { date: last.date, odo: last.odo, litres: last.litres, mileage: last.mileage } : null,
         averageMileage: readings.length ? readings.reduce((total, row) => total + row.mileage, 0) / readings.length : null,
         sampleCount: readings.length
       };
     }
 
-    function call(action, payload) {
+    function call(action, ...args) {
       if (server) {
         return new Promise((resolve, reject) => {
-          server.withSuccessHandler(resolve).withFailureHandler(reject)[action](payload);
+          server.withSuccessHandler(resolve).withFailureHandler(reject)[action](...args);
         });
       }
       return Promise.resolve().then(() => {
-        if (action === 'getLastFill') return previewSummary(previewFills[payload] || []);
-        const rows = previewFills[payload.vehicle] ??= [];
+        const [payload] = args;
+        if (action === 'getFuelLog') {
+          return [...previewFills].reverse().sort((a, b) => b.date.localeCompare(a.date))
+            .map(row => ({ ...row, vehicle: vehicleName(byId('choose-' + row.vehicle)) }));
+        }
+        const vehicle = action === 'getLastFill' ? payload : payload.vehicle;
+        const rows = previewFills.filter(row => row.vehicle === vehicle);
         const summary = previewSummary(rows);
+        if (action === 'getLastFill') return summary;
         const previous = summary.previous;
         const existing = rows.find(row => row.id === payload.id);
         if (existing) return { distance: existing.distance, mileage: existing.mileage, summary };
@@ -426,8 +498,12 @@
         }
         const distance = payload.confirmedPrevious ? Math.round((odo - previous.odo) * 1000) / 1000 : null;
         const mileage = distance === null ? null : distance / litres;
-        rows.push({ id: payload.id, date: payload.date, odo, litres, mileage, distance });
-        return { distance, mileage, summary: previewSummary(rows) };
+        const fill = {
+          id: payload.id, vehicle, date: payload.date, odo, litres, mileage, distance,
+          comments: payload.comments.trim()
+        };
+        previewFills.push(fill);
+        return { distance, mileage, summary: previewSummary([...rows, fill]) };
       });
     }
 
@@ -445,11 +521,18 @@
         : summary ? 'No mileage readings yet' : 'Loading mileage history…';
     }
 
-    function showLatest(visible, mileage = null, distance = null) {
-      byId('latest-value').textContent = mileage === null ? '—' : formatMileage.format(mileage);
-      byId('latest-note').textContent = mileage === null
-        ? 'Calculated when you save'
-        : formatNumber.format(distance) + ' km since the previous full tank';
+    function displayDate(date) {
+      return date ? formatDate.format(new Date(date + 'T00:00:00Z')) : 'Date unavailable';
+    }
+
+    function vehicleName(choice) {
+      const label = choice.labels[0];
+      return label.querySelector('.model').textContent + ' ' + label.querySelector('.trim').textContent;
+    }
+
+    function showLatest(mileage, note, visible = true) {
+      byId('latest-value').textContent = mileage == null ? '—' : formatMileage.format(mileage);
+      byId('latest-note').textContent = note;
       byId('latest-metric').hidden = !visible;
     }
 
@@ -458,10 +541,13 @@
       showAverage(summary);
       const previous = summary.previous;
       confirmed.checked = false;
-      showLatest(false);
+      const date = previous ? displayDate(previous.date) : '';
+      const latestNote = previous
+        ? date + (previous.mileage == null ? ' · No mileage recorded' : '')
+        : 'No fill-ups yet';
+      showLatest(previous?.mileage, latestNote);
       byId('confirmation').hidden = !previous;
       if (previous) {
-        const date = formatDate.format(new Date(previous.date + 'T00:00:00Z'));
         const litres = previous.litres === null ? '' : ' (' + formatNumber.format(previous.litres) + ' L)';
         byId('confirmation-label').textContent = 'My previous full tank was on ' + date + litres + '.';
         byId('previous').textContent = 'Previous odometer · ' + formatNumber.format(previous.odo) + ' km';
@@ -476,7 +562,7 @@
       submit.disabled = true;
       retry.hidden = true;
       showError(null);
-      showLatest(false);
+      showLatest(null, 'Loading mileage history…');
       showAverage(null);
       byId('previous').textContent = 'Loading previous fill-up…';
       try {
@@ -486,6 +572,7 @@
         if (visit !== currentVisit) return;
         byId('previous').textContent = '';
         byId('average-note').textContent = 'Mileage history is unavailable';
+        showLatest(null, 'Mileage history is unavailable');
         showError(error);
         retry.hidden = false;
       }
@@ -510,7 +597,6 @@
       loadedSummary = null;
       selector.hidden = true;
       entry.hidden = false;
-      back.removeAttribute('aria-current');
       window.scrollTo(0, 0);
       byId('vehicle-title').focus({ preventScroll: true });
       loadHistory();
@@ -534,12 +620,106 @@
         visit++;
         entry.hidden = true;
         selector.hidden = false;
-        back.setAttribute('aria-current', 'page');
         window.scrollTo(0, 0);
         chooseForm.querySelector('input:checked').focus({ preventScroll: true });
       }
     });
 
+    function measured(value, formatter, unit) {
+      return value == null ? '—' : formatter.format(value) + ' ' + unit;
+    }
+
+    function logItem(fill) {
+      const item = document.createElement('li');
+      item.className = 'log-item';
+      const date = document.createElement('p');
+      date.className = 'hint';
+      date.textContent = displayDate(fill.date);
+      const vehicle = document.createElement('h2');
+      vehicle.className = 'log-vehicle';
+      vehicle.textContent = fill.vehicle;
+      const values = document.createElement('dl');
+      values.className = 'log-values';
+      const measurements = [
+        ['Odometer', measured(fill.odo, formatNumber, 'km')],
+        ['Fuel', measured(fill.litres, formatNumber, 'L')],
+        ['Mileage', measured(fill.mileage, formatMileage, 'km/L')]
+      ];
+      for (const [label, reading] of measurements) {
+        const group = document.createElement('div');
+        const term = document.createElement('dt');
+        term.className = 'hint';
+        term.textContent = label;
+        const value = document.createElement('dd');
+        value.textContent = reading;
+        group.append(term, value);
+        values.append(group);
+      }
+      item.append(date, vehicle, values);
+      if (fill.comments) {
+        const comments = document.createElement('p');
+        comments.className = 'log-comments hint';
+        comments.textContent = fill.comments;
+        item.append(comments);
+      }
+      return item;
+    }
+
+    function renderFuelLog() {
+      const vehicle = logFilter.value;
+      const fills = vehicle ? logFills.filter(fill => fill.vehicle === vehicle) : logFills;
+      logList.replaceChildren(...fills.map(logItem));
+      logList.hidden = fills.length === 0;
+      logMessage.textContent = fills.length ? '' : vehicle
+        ? 'No fill-ups recorded for this vehicle.'
+        : 'No fill-ups recorded yet.';
+    }
+
+    async function loadFuelLog() {
+      const currentVisit = ++logVisit;
+      logList.replaceChildren();
+      logList.hidden = true;
+      logFilter.disabled = true;
+      retryLog.hidden = true;
+      logMessage.textContent = 'Loading fill-ups…';
+      try {
+        const fills = await call('getFuelLog');
+        if (currentVisit !== logVisit) return;
+        logFills = fills;
+        logFilter.disabled = false;
+        renderFuelLog();
+      } catch {
+        if (currentVisit !== logVisit) return;
+        logMessage.textContent = 'Couldn’t load your fill-ups.';
+        retryLog.hidden = false;
+      }
+    }
+
+    openLog.addEventListener('click', () => {
+      if (!fuelLog.hidden) return;
+      const view = entry.hidden ? selector : entry;
+      logReturn = { view, scroll: window.scrollY };
+      logFilter.value = '';
+      view.hidden = true;
+      fuelLog.hidden = false;
+      closeLog.textContent = view === selector ? 'Vehicles' : 'Fill-up';
+      openLog.setAttribute('aria-current', 'page');
+      window.scrollTo(0, 0);
+      byId('log-title').focus({ preventScroll: true });
+      loadFuelLog();
+    });
+
+    closeLog.addEventListener('click', () => {
+      logVisit++;
+      fuelLog.hidden = true;
+      logReturn.view.hidden = false;
+      openLog.removeAttribute('aria-current');
+      window.scrollTo(0, logReturn.scroll);
+      openLog.focus({ preventScroll: true });
+    });
+
+    logFilter.addEventListener('change', renderFuelLog);
+    retryLog.addEventListener('click', loadFuelLog);
     retry.addEventListener('click', loadHistory);
     byId('another').addEventListener('click', () => {
       resetForm();
@@ -548,7 +728,6 @@
       byId('vehicle-title').focus();
     });
 
-    confirmed.addEventListener('change', () => showLatest(confirmed.checked));
     form.addEventListener('input', () => {
       pendingId = null;
       showError(null);
@@ -569,7 +748,7 @@
         confirmedPrevious: confirmed.checked,
         previous: loadedSummary.previous
       };
-      submit.disabled = back.disabled = true;
+      submit.disabled = back.disabled = openLog.disabled = true;
       inputs.forEach(input => { input.disabled = true; });
       submit.textContent = 'Saving…';
       try {
@@ -583,7 +762,9 @@
 
         const message = byId('saved-message');
         showAverage(result.summary);
-        showLatest(result.mileage !== null, result.mileage, result.distance);
+        const note = result.mileage === null ? ''
+          : formatNumber.format(result.distance) + ' km since the previous full tank';
+        showLatest(result.mileage, note, result.mileage !== null);
         message.textContent = result.mileage !== null
           ? 'Fill-up saved.'
           : 'Fill-up saved as the starting point for your next mileage reading.';
@@ -595,7 +776,7 @@
       } catch (error) {
         showError(error);
       } finally {
-        submit.disabled = back.disabled = false;
+        submit.disabled = back.disabled = openLog.disabled = false;
         inputs.forEach(input => { input.disabled = false; });
         submit.textContent = 'Check mileage';
       }

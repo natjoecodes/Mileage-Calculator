@@ -35,6 +35,25 @@ function getLastFill(vehicle) {
   return logSummary_(readRows_(sheet), name, zone);
 }
 
+function getFuelLog() {
+  const { sheet, zone } = openLog_();
+  const vehicles = Object.values(VEHICLES);
+  return readRows_(sheet).reverse()
+    .filter(row => vehicles.includes(row[0]))
+    .map(([vehicle, rawDate, odo, litres, comments, , mileage]) => {
+      const date = sheetDate_(rawDate, zone);
+      return {
+        vehicle,
+        date: isDate_(date) ? date : null,
+        odo: typeof odo === 'number' && Number.isFinite(odo) ? odo : null,
+        litres: positiveNumber_(litres) ? litres : null,
+        comments: String(comments ?? ''),
+        mileage: positiveNumber_(mileage) ? mileage : null
+      };
+    })
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+}
+
 function saveFill(entry) {
   const name = vehicleName_(entry.vehicle);
   const date = entry.date;
@@ -128,12 +147,17 @@ function logSummary_(rows, name, zone) {
   let sampleCount = 0;
   for (const [vehicle, rawDate, odo, litres, , , mileage] of rows) {
     if (vehicle !== name) continue;
-    const date = rawDate instanceof Date ? Utilities.formatDate(rawDate, zone, 'yyyy-MM-dd') : rawDate;
+    const date = sheetDate_(rawDate, zone);
     if (!isDate_(date) || typeof odo !== 'number' || !Number.isFinite(odo) || odo < 0) {
       throw new Error('Check the dates and odometers for this vehicle in the Fill-ups tab.');
     }
     if (!previous || date > previous.date || (date === previous.date && odo > previous.odo)) {
-      previous = { date, odo, litres: positiveNumber_(litres) ? litres : null };
+      previous = {
+        date,
+        odo,
+        litres: positiveNumber_(litres) ? litres : null,
+        mileage: positiveNumber_(mileage) ? mileage : null
+      };
     }
     if (positiveNumber_(mileage)) {
       sampleCount++;
@@ -141,6 +165,10 @@ function logSummary_(rows, name, zone) {
     }
   }
   return { previous, averageMileage: sampleCount ? averageMileage : null, sampleCount };
+}
+
+function sheetDate_(value, zone) {
+  return value instanceof Date ? Utilities.formatDate(value, zone, 'yyyy-MM-dd') : value;
 }
 
 function positiveNumber_(value) {
